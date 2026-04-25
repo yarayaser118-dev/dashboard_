@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dsquares — Operations Dashboard</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --or:#F26522; --or-l:#FEF0E8; --or-m:#FAC09A;
+  --nv:#0D1B2A; --nv2:#1A2E42; --nv3:#243B53;
+  --bg:#F4F7FA; --wh:#FFFFFF;
+  --bd:#E2E8EF; --tx:#0D1B2A; --mu:#5A6A7A; --lt:#8FA3B8;
+  --green:#15803D; --green-l:#DCFCE7;
+  --amber:#D97706; --amber-l:#FEF9C3;
+  --red:#DC2626;   --red-l:#FEE2E2;
+  --blue:#1D4ED8;  --blue-l:#EFF6FF;
+}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;background:var(--bg);color:var(--tx);display:flex;min-height:100vh;}
+
+/* ── SIDEBAR ── */
+.sb{width:230px;flex-shrink:0;background:var(--nv);display:flex;flex-direction:column;position:sticky;top:0;height:100vh;overflow-y:auto;}
+.sb-logo{padding:1.2rem 1rem 1rem;border-bottom:1px solid rgba(255,255,255,.08);display:flex;align-items:center;gap:10px;}
+.logo-sq{width:38px;height:38px;background:var(--or);border-radius:9px;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.logo-sq svg{width:24px;height:24px;}
+.logo-name{font-size:17px;font-weight:500;color:#fff;line-height:1.2;}
+.logo-sub{font-size:10px;color:rgba(255,255,255,.38);margin-top:1px;}
+.sb-sec{padding:.85rem .85rem .2rem;font-size:10px;font-weight:500;color:rgba(255,255,255,.28);letter-spacing:.08em;text-transform:uppercase;}
+.nav{display:flex;align-items:center;gap:9px;padding:.5rem .8rem;margin:1px .4rem;border-radius:7px;cursor:pointer;font-size:12.5px;color:rgba(255,255,255,.55);}
+.nav:hover{background:rgba(255,255,255,.07);color:rgba(255,255,255,.9);}
+.nav.on{background:var(--or);color:#fff;}
+.nav svg{width:15px;height:15px;flex-shrink:0;}
+.sb-sheets{padding:.6rem .85rem;margin-top:.5rem;}
+.sb-sheet-lbl{font-size:10px;color:rgba(255,255,255,.28);letter-spacing:.06em;text-transform:uppercase;margin-bottom:.5rem;}
+.sb-chip{display:flex;align-items:center;gap:6px;font-size:11px;color:rgba(255,255,255,.55);padding:.3rem .5rem;border-radius:5px;margin-bottom:3px;}
+.sb-chip-dot{width:6px;height:6px;border-radius:50%;background:var(--or);flex-shrink:0;}
+.sb-chip.off .sb-chip-dot{background:var(--lt);}
+.sb-chip.off{color:rgba(255,255,255,.3);}
+.sb-foot{margin-top:auto;padding:.85rem;border-top:1px solid rgba(255,255,255,.07);font-size:11px;color:rgba(255,255,255,.25);}
+
+/* ── MAIN ── */
+.main{flex:1;display:flex;flex-direction:column;min-width:0;}
+.topbar{background:var(--wh);border-bottom:1px solid var(--bd);padding:.75rem 1.5rem;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:10;}
+.tb-left{display:flex;flex-direction:column;}
+.tb-title{font-size:15px;font-weight:500;color:var(--tx);}
+.tb-sub{font-size:11px;color:var(--mu);margin-top:1px;}
+.tb-right{display:flex;align-items:center;gap:10px;}
+.pill{font-size:11px;padding:3px 10px;border-radius:20px;font-weight:500;}
+.pill-or{background:var(--or-l);color:var(--or);}
+.pill-red{background:var(--red-l);color:var(--red);}
+.pill-amber{background:var(--amber-l);color:var(--amber);}
+.rfbtn{display:flex;align-items:center;gap:5px;font-size:12px;padding:6px 14px;background:var(--or);color:#fff;border:none;border-radius:7px;cursor:pointer;font-weight:500;}
+.rfbtn:hover{opacity:.9;}
+.rfbtn svg{width:12px;height:12px;}
+
+.content{padding:1.25rem 1.5rem;flex:1;}
+
+/* METRICS */
+.mgrid{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin-bottom:1.2rem;}
+.mc{background:var(--wh);border:1px solid var(--bd);border-radius:10px;padding:.85rem 1rem;position:relative;overflow:hidden;}
+.mc::before{content:'';position:absolute;top:0;left:0;width:3px;height:100%;background:var(--or);}
+.mc-label{font-size:11px;color:var(--mu);margin-bottom:.3rem;}
+.mc-val{font-size:24px;font-weight:500;color:var(--tx);line-height:1;}
+.mc-sub{font-size:11px;color:var(--lt);margin-top:.25rem;}
+
+/* PANELS */
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:1.2rem;}
+.panel{background:var(--wh);border:1px solid var(--bd);border-radius:10px;padding:.9rem 1.1rem;}
+.ph{display:flex;align-items:center;justify-content:space-between;margin-bottom:.85rem;}
+.pt{font-size:13px;font-weight:500;color:var(--tx);}
+.pb{font-size:10px;padding:2px 8px;border-radius:4px;background:var(--or-l);color:var(--or);}
+.div{height:.5px;background:var(--bd);margin:.75rem 0;}
+
+/* BAR ROWS */
+.brow{display:flex;align-items:center;padding:.38rem 0;border-bottom:.5px solid #F0F4F8;}
+.brow:last-child{border-bottom:none;}
+.blbl{font-size:12px;color:var(--tx);flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-right:8px;}
+.bval{font-size:12px;font-weight:500;color:var(--or);min-width:32px;text-align:right;margin-right:10px;}
+.btrk{width:64px;height:5px;background:#EEF2F7;border-radius:3px;overflow:hidden;flex-shrink:0;}
+.bfill{height:5px;background:var(--or);border-radius:3px;}
+
+/* STATUS TAGS */
+.st{display:inline-block;font-size:10px;padding:2px 7px;border-radius:4px;font-weight:500;}
+.stg{background:var(--green-l);color:var(--green);}
+.sta{background:var(--amber-l);color:var(--amber);}
+.str{background:var(--red-l);color:var(--red);}
+.stb{background:var(--blue-l);color:var(--blue);}
+
+/* TABLES */
+table{width:100%;border-collapse:collapse;font-size:12px;}
+th{font-size:10px;font-weight:500;color:var(--mu);text-transform:uppercase;letter-spacing:.05em;padding:.4rem .5rem;border-bottom:1px solid var(--bd);text-align:left;}
+td{padding:.48rem .5rem;border-bottom:.5px solid #F0F4F8;color:var(--tx);vertical-align:middle;}
+tr:last-child td{border-bottom:none;}
+.tot-row td{font-weight:500;border-top:1px solid var(--bd);color:var(--or);}
+
+/* KPI BAR */
+.kbar{width:48px;height:3px;background:#EEF2F7;border-radius:2px;overflow:hidden;display:inline-block;vertical-align:middle;margin-top:2px;}
+.kfill{height:3px;border-radius:2px;}
+
+/* AVATAR */
+.av{width:26px;height:26px;border-radius:50%;background:var(--or-l);display:inline-flex;align-items:center;justify-content:center;font-size:10px;font-weight:500;color:var(--or);flex-shrink:0;margin-right:6px;}
+
+/* DATE TABLE */
+.date-panel{background:var(--wh);border:1px solid var(--bd);border-radius:10px;padding:.9rem 1.1rem;margin-bottom:1.2rem;}
+.date-scroll{overflow-x:auto;}
+.date-tbl th{white-space:nowrap;}
+.date-tbl td{white-space:nowrap;text-align:center;}
+.date-tbl .name-col{text-align:left;font-weight:500;}
+.cell-val{font-size:11px;font-weight:500;color:var(--tx);}
+.cell-vac{font-size:10px;color:var(--lt);font-style:italic;}
+.cell-off{font-size:10px;color:var(--lt);}
+.day-header{font-size:10px;color:var(--mu);white-space:nowrap;}
+
+@media(max-width:900px){.mgrid{grid-template-columns:repeat(3,1fr);}.grid2{grid-template-columns:1fr;}}
+</style>
+</head>
+<body>
+
+<!-- ══════════════ SIDEBAR ══════════════ -->
+<div class="sb">
+  <div class="sb-logo">
+    <div class="logo-sq">
+      <svg viewBox="0 0 24 24" fill="none">
+        <rect x="2" y="2" width="9" height="9" rx="1.5" fill="white"/>
+        <rect x="13" y="2" width="9" height="9" rx="1.5" fill="white" opacity=".55"/>
+        <rect x="2" y="13" width="9" height="9" rx="1.5" fill="white" opacity=".55"/>
+        <rect x="13" y="13" width="9" height="9" rx="1.5" fill="white" opacity=".25"/>
+      </svg>
+    </div>
+    <div>
+      <div class="logo-name">Dsquares</div>
+      <div class="logo-sub">Operations Portal</div>
+    </div>
+  </div>
+
+  <div class="sb-sec">Navigation</div>
+  <div class="nav on">
+    <svg viewBox="0 0 16 16" fill="currentColor"><rect x="1" y="1" width="6" height="6" rx="1"/><rect x="9" y="1" width="6" height="6" rx="1"/><rect x="1" y="9" width="6" height="6" rx="1"/><rect x="9" y="9" width="6" height="6" rx="1"/></svg>
+    Dashboard
+  </div>
+  <div class="nav">
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="2" y="2" width="12" height="12" rx="1"/><path d="M2 6h12M6 6v8"/></svg>
+    Database Sheet
+  </div>
+  <div class="nav">
+    <svg viewBox="0 0 16 16" fill="currentColor"><circle cx="8" cy="5.5" r="3"/><path d="M2 14c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5H2z"/></svg>
+    Team Evaluation
+  </div>
+  <div class="nav">
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="8" cy="8" r="6"/><path d="M8 4v4l2.5 2.5"/></svg>
+    Transportation
+  </div>
+
+  <div class="sb-sheets">
+    <div class="sb-sheet-lbl">Live sheets</div>
+    <div class="sb-chip"><div class="sb-chip-dot"></div>Database 2026</div>
+    <div class="sb-chip"><div class="sb-chip-dot"></div>Evaluation</div>
+    <div class="sb-chip"><div class="sb-chip-dot"></div>Transportation</div>
+  </div>
+
+  <div class="sb-foot">
+    Field Operations · <span id="sb-sync">Syncing...</span>
+  </div>
+</div>
+
+<!-- ══════════════ MAIN ══════════════ -->
+<div class="main">
+
+  <!-- TOP BAR -->
+  <div class="topbar">
+    <div class="tb-left">
+      <div class="tb-title">Operations Dashboard</div>
+      <div class="tb-sub" id="sync-label">Fetching latest data from Google Sheets…</div>
+    </div>
+    <div class="tb-right">
+      <span class="pill pill-or" id="conn-pill">Connecting</span>
+      <button class="rfbtn" onclick="loadAll()">
+        <svg viewBox="0 0 16 16" fill="currentColor"><path d="M13.5 8A5.5 5.5 0 1 1 8 2.5V1L11 3.5 8 6V4.5A3.5 3.5 0 1 0 11.5 8h2z"/></svg>
+        Refresh
+      </button>
+    </div>
+  </div>
+
+  <div class="content">
+
+    <!-- ── METRICS ── -->
+    <div class="mgrid">
+      <div class="mc"><div class="mc-label">Total branches</div><div class="mc-val" id="m-tot">—</div><div class="mc-sub">All regions</div></div>
+      <div class="mc"><div class="mc-label">Active</div><div class="mc-val" id="m-act">—</div><div class="mc-sub" id="m-act-pct">—</div></div>
+      <div class="mc"><div class="mc-label">On-hold</div><div class="mc-val" id="m-oh">—</div><div class="mc-sub">Paused</div></div>
+      <div class="mc"><div class="mc-label">Integration</div><div class="mc-val" id="m-int">—</div><div class="mc-sub">In progress</div></div>
+      <div class="mc"><div class="mc-label">No date yet</div><div class="mc-val" id="m-nd">—</div><div class="mc-sub">Missing DATE 4</div></div>
+      <div class="mc"><div class="mc-label">Total transport</div><div class="mc-val" id="m-tr">—</div><div class="mc-sub">EGP this month</div></div>
+    </div>
+
+    <!-- ── ROW 1: Districts + Status/Mode ── -->
+    <div class="grid2">
+      <div class="panel">
+        <div class="ph"><span class="pt">Branches by district</span><span class="pb">Top 10</span></div>
+        <div id="dist-list"></div>
+      </div>
+      <div class="panel">
+        <div class="ph"><span class="pt">Branch status</span></div>
+        <div id="status-list"></div>
+        <div class="div"></div>
+        <div class="ph" style="margin-bottom:.65rem;"><span class="pt">Operating mode</span></div>
+        <div id="mode-list"></div>
+      </div>
+    </div>
+
+    <!-- ── ROW 2: KPI + Transport ── -->
+    <div class="grid2">
+      <!-- KPI TABLE -->
+      <div class="panel">
+        <div class="ph"><span class="pt">Team KPI performance</span><span class="pb" id="kpi-dates-badge">—</span></div>
+        <table>
+          <thead><tr>
+            <th>Field executive</th>
+            <th style="text-align:center;">Visit rate</th>
+            <th style="text-align:center;">Hours rate</th>
+            <th style="text-align:right;">KPI</th>
+          </tr></thead>
+          <tbody id="kpi-body"></tbody>
+        </table>
+        <div style="margin-top:.65rem;font-size:10px;color:var(--lt);">KPI = 65% visit achievement + 35% hours compliance</div>
+      </div>
+
+      <!-- TRANSPORT TABLE -->
+      <div class="panel">
+        <div class="ph"><span class="pt">Transportation expenses</span><span class="pb" id="tr-badge">— EGP</span></div>
+        <table>
+          <thead><tr>
+            <th>Team member</th>
+            <th style="text-align:right;">Total EGP</th>
+            <th style="text-align:right;">Share</th>
+            <th></th>
+          </tr></thead>
+          <tbody id="tr-body"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ── TRANSPORT DAILY BREAKDOWN ── -->
+    <div class="date-panel">
+      <div class="ph"><span class="pt">Daily transportation log</span><span class="pb" id="tr-days-badge">— days</span></div>
+      <div class="date-scroll">
+        <table class="date-tbl">
+          <thead id="tr-tbl-head"></thead>
+          <tbody id="tr-tbl-body"></tbody>
+        </table>
+      </div>
+    </div>
+
+  </div><!-- /content -->
+</div><!-- /main -->
+
+<script>
+/* ── SHEET URLs ──────────────────────────────────────────── */
+const URL_DB    = 'https://docs.google.com/spreadsheets/d/13hSkBtM5KRRsIC8rKRasZ5FVWLtyj9XbaVeuaGnbhQw/gviz/tq?tqx=out:csv&gid=0';
+const URL_EVAL  = 'https://docs.google.com/spreadsheets/d/1RYy9Yk2zvCkj0DsvX9i4VlfjeW5TYPU7xixbCHZykOA/gviz/tq?tqx=out:csv&gid=0';
+const URL_TRANS = 'https://docs.google.com/spreadsheets/d/1brEPi-u0XZA4o6-GRqkDLlo0KAMk08sso-LfBzlH11A/gviz/tq?tqx=out:csv&gid=0';
+
+
+/* ── CSV PARSER ─────────────────────────────────────────── */
+function parseCSV(text){
+  const lines = text.split('\n');
+  if(!lines.length) return [];
+  const hdr = splitLine(lines[0]);
+  return lines.slice(1).map(l=>{
+    const cells = splitLine(l);
+    const row = {};
+    hdr.forEach((h,i) => row[h.trim()] = (cells[i]||'').trim());
+    return row;
+  }).filter(r => Object.values(r).some(v=>v));
+}
+function splitLine(line){
+  const c=[]; let cur='', q=false;
+  for(let i=0;i<line.length;i++){
+    const ch=line[i];
+    if(ch==='"') q=!q;
+    else if(ch===','&&!q){c.push(cur);cur='';}
+    else cur+=ch;
+  }
+  c.push(cur); return c;
+}
+
+/* ── HELPERS ────────────────────────────────────────────── */
+function kpiColor(p){ return p>=90?'#15803D':p>=70?'#D97706':'#DC2626'; }
+function pct(v,t){ return t>0?Math.round(v/t*100):0; }
+function barHtml(pctVal, color='var(--or)'){
+  return `<div class="btrk"><div class="bfill" style="width:${pctVal}%;background:${color};"></div></div>`;
+}
+function av(name){ return `<span class="av">${(name||'').slice(0,2).toUpperCase()}</span>`; }
+
+/* ── SNAPSHOT DATA (shown when sheets are not yet public) ── */
+const SNAP = {
+  db: { total:1596, active:1421, onhold:136, integ:39, noDate:311,
+    districts:[['City Stars',141],['Mall of Arabia',139],['El Sheikh Zayed',136],['Haram',131],['Mall of Egypt',116],['Abbas El Akkad',97],['City Centre Almaza',97],['Faisal',94],['Nasr City',87],['6th Of October',80]],
+    modes:[['Online',869],['Devices',524],['Online & VF Device',112],['VF Device',44],['Card Offers / Other',47]]
+  },
+  eval:[
+    {name:'Obayda',  dates:['4/19/2026','4/20/2026'], req:[18,19], ach:[18,19], hrs:[8,8]},
+    {name:'Eslam',   dates:['4/19/2026','4/20/2026'], req:[29,25], ach:[29,18], hrs:[8,6]},
+    {name:'Moataz',  dates:['4/19/2026','4/20/2026'], req:[49,29], ach:[49,29], hrs:[8,8]},
+    {name:'Mahmoud Yousef', dates:['4/19/2026','4/20/2026'], req:[40,25], ach:[40,14], hrs:[8,6]},
+    {name:'Mansour', dates:['4/19/2026','4/20/2026'], req:[44,16], ach:[44,16], hrs:[8,8]},
+  ],
+  trans:{
+    members:['Sayed','Moataz','Obyda','Eslam','Mahmoud','Mansour'],
+    totals:[659,1207,534,1016,3125,1020],
+    daily:[
+      {date:'4/1',  vals:[65,20,62,57,58,76]},
+      {date:'4/2',  vals:[52,22,'Vac','Vac',96,63]},
+      {date:'4/5',  vals:[68,25,113,57,66,83]},
+      {date:'4/6',  vals:[40,22,'Vac',50,86,106]},
+      {date:'4/7',  vals:[65,28,54,'98.5',140,96]},
+      {date:'4/8',  vals:[85,33,'Vac',233,1119,146]},
+      {date:'4/9',  vals:[0,913,'Vac',348,1053,208]},
+      {date:'4/14', vals:[35,30,49,70,103,97]},
+      {date:'4/15', vals:[65,43,98,81,130,95]},
+      {date:'4/16', vals:[66,22,21,80,108,'Office']},
+      {date:'4/19', vals:[78,49,137,40,166,50]},
+      {date:'4/20', vals:[40,'','','','','']},
+    ]
+  }
+};
+
+/* ── RENDER DATABASE ──────────────────────────────────────── */
+function renderDB(rows){
+  const total=rows.length;
+  let active=0,onhold=0,integ=0,noDate=0;
+  const distMap={}, modeMap={};
+  rows.forEach(r=>{
+    const st=(r['Status']||'').trim();
+    if(st==='Active')active++; else if(st==='On-Hold')onhold++; else if(st==='integration')integ++;
+    const gov=(r['GOV']||'').trim();
+    modeMap[gov]=(modeMap[gov]||0)+1;
+    if(!(r['DATE 4']||'').trim()) noDate++;
+    const d=(r['District']||'').trim(); if(d) distMap[d]=(distMap[d]||0)+1;
+  });
+  setMetrics(total,active,onhold,integ,noDate);
+  renderDistricts(Object.entries(distMap).sort((a,b)=>b[1]-a[1]).slice(0,10), total);
+  renderStatus(active,onhold,integ,total);
+  renderModes(modeMap);
+}
+function setMetrics(total,active,onhold,integ,noDate){
+  document.getElementById('m-tot').textContent = total.toLocaleString();
+  document.getElementById('m-act').textContent = active.toLocaleString();
+  document.getElementById('m-act-pct').textContent = pct(active,total)+'% of total';
+  document.getElementById('m-oh').textContent  = onhold.toLocaleString();
+  document.getElementById('m-int').textContent  = integ.toLocaleString();
+  document.getElementById('m-nd').textContent  = noDate.toLocaleString();
+}
+function renderDistricts(top, total){
+  const mx = top[0]?.[1]||1;
+  document.getElementById('dist-list').innerHTML = top.map(([d,c])=>`
+    <div class="brow">
+      <span class="blbl">${d}</span>
+      <span class="bval">${c}</span>
+      ${barHtml(Math.round(c/mx*100))}
+    </div>`).join('');
+}
+function renderStatus(active,onhold,integ,total){
+  const rows=[
+    {l:'Active',v:active,cls:'stg'},
+    {l:'Under integration',v:integ,cls:'sta'},
+    {l:'On-hold',v:onhold,cls:'str'},
+  ];
+  document.getElementById('status-list').innerHTML = rows.map(r=>`
+    <div class="brow">
+      <span class="blbl"><span class="st ${r.cls}">${r.l}</span></span>
+      <span class="bval">${r.v}</span>
+      ${barHtml(pct(r.v,total))}
+    </div>`).join('');
+}
+function renderModes(modeMap){
+  const sorted = Object.entries(modeMap).filter(([k])=>k).sort((a,b)=>b[1]-a[1]);
+  const mx = sorted[0]?.[1]||1;
+  document.getElementById('mode-list').innerHTML = sorted.map(([m,c])=>`
+    <div class="brow">
+      <span class="blbl">${m}</span>
+      <span class="bval">${c}</span>
+      ${barHtml(Math.round(c/mx*100),'var(--or)')}
+    </div>`).join('');
+}
+
+/* ── RENDER EVALUATION ──────────────────────────────────── */
+function renderEval(rows){
+  const people={};
+  rows.forEach(r=>{
+    const date=(r['Date of visits']||'').trim();
+    const name=(r['Field Name']||'').trim();
+    const req=parseInt(r['Requested visits'])||0;
+    const ach=parseInt(r['Achieved visits'])||0;
+    const hrs=parseFloat(r['Working Hours'])||0;
+    if(!name||!date||!date.includes('/')) return;
+    if(!people[name]) people[name]={req:0,ach:0,hrs:0,days:0,dates:[]};
+    people[name].req+=req; people[name].ach+=ach;
+    people[name].hrs+=hrs; people[name].days++;
+    if(!people[name].dates.includes(date)) people[name].dates.push(date);
+  });
+  const entries = Object.entries(people).map(([name,d])=>{
+    const vp = d.req>0?Math.min(100,Math.round(d.ach/d.req*100)):0;
+    const hp = d.days>0?Math.min(100,Math.round(d.hrs/(d.days*8)*100)):0;
+    const kpi = Math.round(vp*0.65+hp*0.35);
+    return {name,vp,hp,kpi,days:d.days,dates:d.dates};
+  }).sort((a,b)=>b.kpi-a.kpi);
+
+  const allDates = [...new Set(entries.flatMap(e=>e.dates))].sort();
+  document.getElementById('kpi-dates-badge').textContent = allDates.length>0 ? allDates[allDates.length-1] : '—';
+
+  document.getElementById('kpi-body').innerHTML = entries.map(p=>`
+    <tr>
+      <td>${av(p.name)}${p.name}</td>
+      <td style="text-align:center;">
+        <span style="font-size:11px;color:var(--mu);">${p.vp}%</span><br>
+        <span class="kbar"><span class="kfill" style="width:${p.vp}%;background:${kpiColor(p.vp)};display:block;height:3px;"></span></span>
+      </td>
+      <td style="text-align:center;">
+        <span style="font-size:11px;color:var(--mu);">${p.hp}%</span><br>
+        <span class="kbar"><span class="kfill" style="width:${p.hp}%;background:${kpiColor(p.hp)};display:block;height:3px;"></span></span>
+      </td>
+      <td style="text-align:right;font-weight:500;font-size:13px;color:${kpiColor(p.kpi)};">${p.kpi}%</td>
+    </tr>`).join('');
+}
+
+/* ── RENDER TRANSPORT ────────────────────────────────────── */
+function renderTransport(rows){
+  const MEMBERS = ['Sayed','Moataz','Obyda ','Eslam','Mahmoud','Mansour'];
+  const DISPLAY  = ['Sayed','Moataz','Obyda', 'Eslam','Mahmoud','Mansour'];
+  const totals = MEMBERS.map(()=>0);
+  const dailyData = [];
+
+  rows.forEach(r=>{
+    const date=(r['Date']||'').trim();
+    if(!date || !date.match(/\d{1,2}\/\d{1,2}/)) return;
+    const dayVals = MEMBERS.map((m,i)=>{
+      const raw=(r[m]||'').replace(/,/g,'.').trim();
+      if(!raw) return '';
+      if(isNaN(parseFloat(raw))) return raw;
+      return parseFloat(raw);
+    });
+    dailyData.push({date, vals:dayVals});
+    dayVals.forEach((v,i)=>{ if(typeof v==='number') totals[i]+=v; });
+  });
+
+  const grand = totals.reduce((s,v)=>s+v,0);
+  const mx = Math.max(...totals);
+
+  document.getElementById('m-tr').textContent = Math.round(grand).toLocaleString();
+  document.getElementById('tr-badge').textContent = Math.round(grand).toLocaleString()+' EGP';
+  document.getElementById('tr-days-badge').textContent = dailyData.length+' days logged';
+
+  /* Summary table */
+  document.getElementById('tr-body').innerHTML = DISPLAY.map((name,i)=>`
+    <tr>
+      <td>${av(name)}${name}</td>
+      <td style="text-align:right;font-weight:500;">${Math.round(totals[i]).toLocaleString()}</td>
+      <td style="text-align:right;color:var(--mu);">${grand>0?pct(totals[i],grand):0}%</td>
+      <td><div style="width:64px;height:4px;background:#EEF2F7;border-radius:2px;overflow:hidden;">
+        <div style="width:${mx>0?pct(totals[i],mx):0}%;height:4px;background:var(--or);border-radius:2px;"></div></div></td>
+    </tr>`).join('')+`
+    <tr class="tot-row">
+      <td>Total</td>
+      <td style="text-align:right;">${Math.round(grand).toLocaleString()} EGP</td>
+      <td style="text-align:right;">100%</td><td></td>
+    </tr>`;
+
+  /* Daily log table */
+  document.getElementById('tr-tbl-head').innerHTML = `<tr>
+    <th class="day-header" style="text-align:left;">Date</th>
+    ${DISPLAY.map(n=>`<th class="day-header">${n}</th>`).join('')}
+    <th class="day-header">Total</th>
+  </tr>`;
+
+  document.getElementById('tr-tbl-body').innerHTML = dailyData.map(({date,vals})=>{
+    const dayTotal = vals.reduce((s,v)=>s+(typeof v==='number'?v:0),0);
+    return `<tr>
+      <td style="color:var(--mu);font-size:11px;text-align:left;">${date}</td>
+      ${vals.map(v=>{
+        if(v==='') return `<td class="cell-off">—</td>`;
+        if(typeof v==='string') return `<td class="cell-vac">${v}</td>`;
+        return `<td class="cell-val">${Math.round(v).toLocaleString()}</td>`;
+      }).join('')}
+      <td style="font-weight:500;color:var(--or);font-size:11px;">${dayTotal>0?Math.round(dayTotal).toLocaleString():'—'}</td>
+    </tr>`;
+  }).join('');
+}
+
+/* ── RENDER SNAPSHOT ─────────────────────────────────────── */
+function renderSnapshot(){
+  const s=SNAP;
+  setMetrics(s.db.total,s.db.active,s.db.onhold,s.db.integ,s.db.noDate);
+  renderDistricts(s.db.districts, s.db.total);
+  renderStatus(s.db.active,s.db.onhold,s.db.integ,s.db.total);
+  const modeObj={}; s.db.modes.forEach(([k,v])=>modeObj[k]=v); renderModes(modeObj);
+
+  /* eval snapshot */
+  const evalRows = [];
+  s.eval.forEach(p=>{ p.dates.forEach((d,i)=>{ evalRows.push({'Date of visits':d,'Field Name':p.name,'Requested visits':p.req[i],'Achieved visits':p.ach[i],'Working Hours':p.hrs[i]}); }); });
+  renderEval(evalRows);
+
+  /* transport snapshot */
+  const transRows = [];
+  s.trans.daily.forEach(({date,vals})=>{
+    const r={'Date':date};
+    ['Sayed','Moataz','Obyda ','Eslam','Mahmoud','Mansour'].forEach((m,i)=>r[m]=vals[i]===''?'':String(vals[i]));
+    transRows.push(r);
+  });
+  renderTransport(transRows);
+
+  document.getElementById('m-tr').textContent = '7,561';
+}
+
+/* ── LOAD ALL LIVE ───────────────────────────────────────── */
+async function loadAll(){
+  const pill=document.getElementById('conn-pill');
+  const lbl=document.getElementById('sync-label');
+  pill.textContent='Connecting'; pill.className='pill pill-amber';
+  lbl.textContent='Fetching latest data from Google Sheets…';
+
+  try{
+    const [dbTxt,evalTxt,transTxt] = await Promise.all([
+      fetch(URL_DB).then(r=>r.text()),
+      fetch(URL_EVAL).then(r=>r.text()),
+      fetch(URL_TRANS).then(r=>r.text()),
+    ]);
+    renderDB(parseCSV(dbTxt));
+    renderEval(parseCSV(evalTxt));
+    renderTransport(parseCSV(transTxt));
+    const now = new Date().toLocaleTimeString('en-EG');
+    pill.textContent='Live'; pill.className='pill pill-or';
+    lbl.textContent='Last synced: '+now+' — data updates automatically on refresh';
+    document.getElementById('sb-sync').textContent=now;
+  } catch(e){
+    renderSnapshot();
+    pill.textContent='Offline – snapshot'; pill.className='pill pill-red';
+    lbl.textContent='Sheets not public yet. Make each sheet "Anyone with link → Viewer" to go live.';
+    document.getElementById('sb-sync').textContent='offline';
+  }
+}
+
+const REFRESH_INTERVAL = 30;
+setInterval(loadAll, REFRESH_INTERVAL * 1000);
+</script>
+</body>
+</html>
